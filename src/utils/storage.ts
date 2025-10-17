@@ -1,52 +1,69 @@
 import { ScanResult, ThreatAlert } from '@/types/phishing';
+import { supabase } from '@/integrations/supabase/client';
 
-const STORAGE_KEYS = {
-  SCAN_HISTORY: 'phishEye_scanHistory',
-  USER_ID: 'phishEye_userId',
-  THREAT_ALERTS: 'phishEye_threatAlerts'
-} as const;
+// Database-backed scan result functions
+export async function getScanHistory(): Promise<ScanResult[]> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return [];
 
-export function getLocalStorageData<T>(key: string, defaultValue: T): T {
-  try {
-    const data = localStorage.getItem(key);
-    return data ? JSON.parse(data) : defaultValue;
-  } catch (error) {
-    console.error(`Error reading from localStorage (${key}):`, error);
-    return defaultValue;
+  const { data, error } = await supabase
+    .from('scan_results')
+    .select('*')
+    .eq('user_id', user.id)
+    .order('created_at', { ascending: false })
+    .limit(50);
+
+  if (error) {
+    console.error('Error fetching scan history:', error);
+    return [];
+  }
+
+  return (data || []).map(item => ({
+    id: item.id,
+    type: item.scan_type as 'url' | 'email' | 'sms' | 'qr',
+    content: item.content,
+    timestamp: item.created_at,
+    riskLevel: item.risk_level as 'high' | 'medium' | 'low',
+    indicators: item.indicators || [],
+    safetyMeasures: item.safety_measures || []
+  }));
+}
+
+export async function saveScanResult(scan: ScanResult): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    console.error('User must be authenticated to save scan results');
+    return;
+  }
+
+  const { error } = await supabase
+    .from('scan_results')
+    .insert({
+      user_id: user.id,
+      scan_type: scan.type,
+      content: scan.content,
+      risk_level: scan.riskLevel,
+      indicators: scan.indicators || [],
+      safety_measures: scan.safetyMeasures || []
+    });
+
+  if (error) {
+    console.error('Error saving scan result:', error);
   }
 }
 
-export function setLocalStorageData<T>(key: string, data: T): void {
-  try {
-    localStorage.setItem(key, JSON.stringify(data));
-  } catch (error) {
-    console.error(`Error writing to localStorage (${key}):`, error);
+export async function clearScanHistory(): Promise<void> {
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) return;
+
+  const { error } = await supabase
+    .from('scan_results')
+    .delete()
+    .eq('user_id', user.id);
+
+  if (error) {
+    console.error('Error clearing scan history:', error);
   }
-}
-
-export function getUserId(): string {
-  let userId = localStorage.getItem(STORAGE_KEYS.USER_ID);
-  if (!userId) {
-    userId = 'user_' + Math.random().toString(36).substr(2, 9);
-    localStorage.setItem(STORAGE_KEYS.USER_ID, userId);
-  }
-  return userId;
-}
-
-export function getScanHistory(): ScanResult[] {
-  return getLocalStorageData(STORAGE_KEYS.SCAN_HISTORY, []);
-}
-
-export function saveScanResult(scan: ScanResult): void {
-  const history = getScanHistory();
-  history.unshift(scan);
-  // Keep only last 50 scans
-  const trimmedHistory = history.slice(0, 50);
-  setLocalStorageData(STORAGE_KEYS.SCAN_HISTORY, trimmedHistory);
-}
-
-export function clearScanHistory(): void {
-  setLocalStorageData(STORAGE_KEYS.SCAN_HISTORY, []);
 }
 
 export const threatIntelligence: ThreatAlert[] = [

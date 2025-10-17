@@ -35,6 +35,39 @@ export type Database = {
         }
         Relationships: []
       }
+      scan_results: {
+        Row: {
+          content: string
+          created_at: string
+          id: string
+          indicators: Json | null
+          risk_level: string
+          safety_measures: Json | null
+          scan_type: string
+          user_id: string
+        }
+        Insert: {
+          content: string
+          created_at?: string
+          id?: string
+          indicators?: Json | null
+          risk_level: string
+          safety_measures?: Json | null
+          scan_type: string
+          user_id: string
+        }
+        Update: {
+          content?: string
+          created_at?: string
+          id?: string
+          indicators?: Json | null
+          risk_level?: string
+          safety_measures?: Json | null
+          scan_type?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

@@ -7,6 +7,17 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { toast } from 'sonner';
 import { Shield } from 'lucide-react';
+import { z } from 'zod';
+
+const authSchema = z.object({
+  email: z.string().trim().email({ message: 'Please enter a valid email address' }).max(255),
+  password: z.string()
+    .min(8, { message: 'Password must be at least 8 characters' })
+    .max(100, { message: 'Password must be less than 100 characters' })
+    .regex(/[A-Z]/, { message: 'Password must contain at least one uppercase letter' })
+    .regex(/[a-z]/, { message: 'Password must contain at least one lowercase letter' })
+    .regex(/[0-9]/, { message: 'Password must contain at least one number' })
+});
 
 export default function Auth() {
   const [isLogin, setIsLogin] = useState(true);
@@ -29,10 +40,19 @@ export default function Auth() {
     setLoading(true);
 
     try {
+      // Validate inputs
+      const validation = authSchema.safeParse({ email: email.trim(), password });
+      if (!validation.success) {
+        const firstError = validation.error.errors[0];
+        toast.error(firstError.message);
+        setLoading(false);
+        return;
+      }
+
       if (isLogin) {
         const { error } = await supabase.auth.signInWithPassword({
-          email,
-          password,
+          email: validation.data.email,
+          password: validation.data.password,
         });
         
         if (error) throw error;
@@ -40,8 +60,8 @@ export default function Auth() {
         navigate('/');
       } else {
         const { error } = await supabase.auth.signUp({
-          email,
-          password,
+          email: validation.data.email,
+          password: validation.data.password,
           options: {
             emailRedirectTo: `${window.location.origin}/`,
           },
@@ -96,8 +116,12 @@ export default function Auth() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
               />
+              {!isLogin && (
+                <p className="text-xs text-muted-foreground">
+                  Min 8 characters with uppercase, lowercase, and number
+                </p>
+              )}
             </div>
             <Button type="submit" className="w-full" disabled={loading}>
               {loading ? 'Please wait...' : isLogin ? 'Sign In' : 'Sign Up'}
