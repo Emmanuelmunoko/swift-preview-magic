@@ -1,9 +1,12 @@
 import { useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Eye, LayoutDashboard, Camera, Bot, GraduationCap, 
-  Shield, FileText, Menu, X 
+  Shield, FileText, Menu, X, LogOut 
 } from 'lucide-react';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { toast } from 'sonner';
 
 interface LayoutProps {
   children: React.ReactNode;
@@ -28,8 +31,19 @@ const mobileNavItems = [
 export default function Layout({ children }: LayoutProps) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
 
   const isActive = (path: string) => location.pathname === path;
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+    if (error) {
+      toast.error('Error logging out');
+    } else {
+      toast.success('Logged out successfully');
+      navigate('/auth');
+    }
+  };
 
   return (
     <div className="flex min-h-screen bg-background">
@@ -81,6 +95,17 @@ export default function Layout({ children }: LayoutProps) {
               );
             })}
           </nav>
+
+          <div className="px-2 mt-auto pt-4 border-t border-sidebar-border">
+            <Button 
+              variant="ghost" 
+              className="w-full justify-start text-sidebar-foreground hover:bg-sidebar-accent"
+              onClick={handleLogout}
+            >
+              <LogOut className="mr-3 h-5 w-5" />
+              Logout
+            </Button>
+          </div>
         </div>
       </aside>
 

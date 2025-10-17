@@ -1,62 +1,114 @@
-import { useState } from 'react';
-import { Camera, QrCode, Upload } from 'lucide-react';
+import { useState, useRef, useEffect } from 'react';
+import { Camera, QrCode, Upload, X } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
 import { analyzePhishingContent } from '@/utils/phishingDetection';
 import { saveScanResult } from '@/utils/storage';
+import { Html5Qrcode } from 'html5-qrcode';
 
 export default function Scanner() {
   const [scanning, setScanning] = useState(false);
+  const [cameraActive, setCameraActive] = useState(false);
+  const scannerRef = useRef<Html5Qrcode | null>(null);
+  const videoContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    return () => {
+      if (scannerRef.current) {
+        scannerRef.current.stop().catch(console.error);
+      }
+    };
+  }, []);
+
+  const handleQRCodeSuccess = (decodedText: string) => {
+    const analysis = analyzePhishingContent(decodedText, 'url');
+    saveScanResult({
+      id: Date.now().toString(),
+      content: decodedText,
+      type: 'url',
+      riskLevel: analysis.riskLevel,
+      riskScore: analysis.riskScore,
+      timestamp: new Date().toISOString(),
+      indicators: analysis.indicators,
+      recommendation: analysis.recommendation,
+    });
+
+    toast.info(`Scanned URL: ${decodedText}`, {
+      description: `Risk: ${analysis.riskLevel.toUpperCase()}`,
+    });
+
+    stopCamera();
+  };
 
   const handleCameraScan = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({
-        video: { facingMode: 'environment' }
-      });
-      
+      setCameraActive(true);
       setScanning(true);
-      toast.success('Camera activated');
       
-      // Simulate QR code detection after 2 seconds
-      setTimeout(() => {
-        const fakeQRCodes = [
-          'https://fake-mpesa-login.co.ke',
-          'https://secure-kcb-banking.com',
-          'https://safaricom-promo.com/win'
-        ];
-        const randomQR = fakeQRCodes[Math.floor(Math.random() * fakeQRCodes.length)];
-        
-        const analysis = analyzePhishingContent(randomQR, 'url');
-        saveScanResult({
-          id: Date.now().toString(),
-          content: randomQR,
-          type: 'url',
-          riskLevel: analysis.riskLevel,
-          riskScore: analysis.riskScore,
-          timestamp: new Date().toISOString(),
-          indicators: analysis.indicators,
-          recommendation: analysis.recommendation,
-        });
+      const html5QrCode = new Html5Qrcode("qr-reader");
+      scannerRef.current = html5QrCode;
 
-        stream.getTracks().forEach(track => track.stop());
-        setScanning(false);
-        
-        toast.info(`Scanned URL: ${randomQR}`, {
-          description: `Risk: ${analysis.riskLevel.toUpperCase()}`,
-        });
-      }, 2000);
+      await html5QrCode.start(
+        { facingMode: "environment" },
+        {
+          fps: 10,
+          qrbox: { width: 250, height: 250 }
+        },
+        handleQRCodeSuccess,
+        undefined
+      );
+
+      toast.success('Camera activated - scan a QR code');
     } catch (error) {
       console.error('Camera error:', error);
       toast.error('Unable to access camera. Please check permissions.');
+      setCameraActive(false);
       setScanning(false);
     }
   };
 
-  const handleFileUpload = () => {
-    toast.info('File upload feature', {
-      description: 'Upload an image containing a QR code to scan',
-    });
+  const stopCamera = async () => {
+    if (scannerRef.current) {
+      try {
+        await scannerRef.current.stop();
+        scannerRef.current = null;
+      } catch (error) {
+        console.error('Error stopping camera:', error);
+      }
+    }
+    setCameraActive(false);
+    setScanning(false);
+  };
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const html5QrCode = new Html5Qrcode("qr-file-reader");
+      
+      const result = await html5QrCode.scanFile(file, true);
+      
+      const analysis = analyzePhishingContent(result, 'url');
+      saveScanResult({
+        id: Date.now().toString(),
+        content: result,
+        type: 'url',
+        riskLevel: analysis.riskLevel,
+        riskScore: analysis.riskScore,
+        timestamp: new Date().toISOString(),
+        indicators: analysis.indicators,
+        recommendation: analysis.recommendation,
+      });
+
+      toast.info(`Scanned URL: ${result}`, {
+        description: `Risk: ${analysis.riskLevel.toUpperCase()}`,
+      });
+    } catch (error) {
+      console.error('File scan error:', error);
+      toast.error('No QR code found in the image');
+    }
   };
 
   return (
@@ -72,8 +124,29 @@ export default function Scanner() {
         </p>
       </div>
 
+      {/* Camera View */}
+      {cameraActive && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle>Camera Active</CardTitle>
+              <Button variant="ghost" size="icon" onClick={stopCamera}>
+                <X className="w-5 h-5" />
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div id="qr-reader" ref={videoContainerRef} className="w-full"></div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Hidden div for file scanning */}
+      <div id="qr-file-reader" style={{ display: 'none' }}></div>
+
       {/* Scanner Options */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {!cameraActive && (
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleCameraScan}>
           <CardHeader className="text-center">
             <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
@@ -95,7 +168,7 @@ export default function Scanner() {
           </CardContent>
         </Card>
 
-        <Card className="hover:shadow-lg transition-shadow cursor-pointer" onClick={handleFileUpload}>
+        <Card className="hover:shadow-lg transition-shadow">
           <CardHeader className="text-center">
             <div className="mx-auto w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mb-4">
               <Upload className="w-8 h-8 text-primary" />
@@ -106,12 +179,22 @@ export default function Scanner() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Button variant="secondary" className="w-full" onClick={handleFileUpload}>
-              Upload Image
-            </Button>
+            <label htmlFor="file-upload" className="block">
+              <input
+                id="file-upload"
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                className="hidden"
+              />
+              <Button variant="secondary" className="w-full" asChild>
+                <span>Upload Image</span>
+              </Button>
+            </label>
           </CardContent>
         </Card>
       </div>
+      )}
 
       {/* Information */}
       <Card>

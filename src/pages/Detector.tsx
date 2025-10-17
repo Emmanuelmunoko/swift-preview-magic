@@ -162,6 +162,30 @@ export default function Detector() {
               <p className="text-sm text-muted-foreground">{result.recommendation}</p>
             </div>
 
+            {/* Safety Measures */}
+            {(result.riskLevel === 'high' || result.riskLevel === 'medium') && (
+              <div className="bg-destructive/10 border border-destructive/20 rounded-lg p-4">
+                <h3 className="font-semibold mb-2 text-destructive">🛡️ Safety Measures to Take</h3>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li>• <strong>Do not click</strong> on any links or respond to this message</li>
+                  <li>• <strong>Do not provide</strong> any personal information, passwords, or financial details</li>
+                  <li>• <strong>Report</strong> this message to the relevant authorities or service provider</li>
+                  <li>• <strong>Delete</strong> the message immediately after reporting</li>
+                  {scanType === 'sms' && <li>• <strong>Block</strong> the sender's number to prevent future contact</li>}
+                  {scanType === 'email' && <li>• <strong>Mark as spam</strong> and block the sender's email address</li>}
+                  {scanType === 'url' && (
+                    <>
+                      <li>• <strong>Clear browser cache</strong> if you accidentally visited the link</li>
+                      <li>• <strong>Run a security scan</strong> on your device</li>
+                    </>
+                  )}
+                  <li>• <strong>Change passwords</strong> if you shared any information</li>
+                  <li>• <strong>Monitor accounts</strong> for any suspicious activity</li>
+                  <li>• <strong>Contact your bank</strong> immediately if financial info was shared</li>
+                </ul>
+              </div>
+            )}
+
             {/* Indicators */}
             <div>
               <h3 className="font-semibold mb-3">Detected Indicators</h3>
