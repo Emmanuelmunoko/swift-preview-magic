@@ -21,9 +21,9 @@ export default function Scanner() {
     };
   }, []);
 
-  const handleQRCodeSuccess = (decodedText: string) => {
+  const handleQRCodeSuccess = async (decodedText: string) => {
     const analysis = analyzePhishingContent(decodedText, 'url');
-    saveScanResult({
+    await saveScanResult({
       id: Date.now().toString(),
       content: decodedText,
       type: 'url',
@@ -91,7 +91,7 @@ export default function Scanner() {
       const result = await html5QrCode.scanFile(file, true);
       
       const analysis = analyzePhishingContent(result, 'url');
-      saveScanResult({
+      await saveScanResult({
         id: Date.now().toString(),
         content: result,
         type: 'url',

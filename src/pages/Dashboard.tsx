@@ -1,13 +1,23 @@
+import { useState, useEffect } from 'react';
 import { Shield, AlertTriangle, CheckCircle, TrendingUp } from 'lucide-react';
 import StatCard from '@/components/StatCard';
 import ThreatAlertCard from '@/components/ThreatAlertCard';
 import { getScanHistory, getActiveAlerts } from '@/utils/storage';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
+import { ScanResult } from '@/types/phishing';
 
 export default function Dashboard() {
-  const scanHistory = getScanHistory();
+  const [scanHistory, setScanHistory] = useState<ScanResult[]>([]);
   const threatAlerts = getActiveAlerts();
+
+  useEffect(() => {
+    const loadHistory = async () => {
+      const history = await getScanHistory();
+      setScanHistory(history);
+    };
+    loadHistory();
+  }, []);
   
   const totalScans = scanHistory.length;
   const threatsBlocked = scanHistory.filter(s => s.riskLevel === 'high' || s.riskLevel === 'medium').length;

@@ -1,18 +1,32 @@
+import { useState, useEffect } from 'react';
 import { FileText, Trash2, Download } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { getScanHistory, clearScanHistory } from '@/utils/storage';
 import { toast } from 'sonner';
+import { ScanResult } from '@/types/phishing';
 
 export default function Reports() {
-  const scanHistory = getScanHistory();
+  const [scanHistory, setScanHistory] = useState<ScanResult[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const handleClearHistory = () => {
+  useEffect(() => {
+    const loadHistory = async () => {
+      setLoading(true);
+      const history = await getScanHistory();
+      setScanHistory(history);
+      setLoading(false);
+    };
+    loadHistory();
+  }, []);
+
+  const handleClearHistory = async () => {
     if (confirm('Are you sure you want to clear all scan history?')) {
-      clearScanHistory();
+      await clearScanHistory();
       toast.success('Scan history cleared');
-      window.location.reload();
+      const history = await getScanHistory();
+      setScanHistory(history);
     }
   };
 
@@ -39,6 +53,14 @@ export default function Reports() {
         return 'outline';
     }
   };
+
+  if (loading) {
+    return (
+      <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">
+        <p className="text-center text-muted-foreground">Loading scan history...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">

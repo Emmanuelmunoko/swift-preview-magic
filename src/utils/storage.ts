@@ -1,68 +1,86 @@
 import { ScanResult, ThreatAlert } from '@/types/phishing';
 import { supabase } from '@/integrations/supabase/client';
 
-// Database-backed scan result functions
 export async function getScanHistory(): Promise<ScanResult[]> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return [];
+  try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session?.session?.user) {
+      return [];
+    }
 
-  const { data, error } = await supabase
-    .from('scan_results')
-    .select('*')
-    .eq('user_id', user.id)
-    .order('created_at', { ascending: false })
-    .limit(50);
+    const { data, error } = await supabase
+      .from('scan_results')
+      .select('*')
+      .order('created_at', { ascending: false })
+      .limit(50);
 
-  if (error) {
-    console.error('Error fetching scan history:', error);
+    if (error) {
+      console.error('Error fetching scan history:', error);
+      return [];
+    }
+
+    return (data || []).map(item => ({
+      id: item.id,
+      content: item.content,
+      type: item.scan_type as 'url' | 'email' | 'sms',
+      riskLevel: item.risk_level as 'high' | 'medium' | 'low' | 'safe',
+      riskScore: item.risk_level === 'high' ? 85 : item.risk_level === 'medium' ? 55 : 25,
+      timestamp: item.created_at,
+      indicators: Array.isArray(item.indicators) ? item.indicators as string[] : [],
+      recommendation: Array.isArray(item.safety_measures) && item.safety_measures.length > 0 
+        ? (item.safety_measures[0] as string) 
+        : 'No recommendation available'
+    }));
+  } catch (error) {
+    console.error('Error in getScanHistory:', error);
     return [];
   }
-
-  return (data || []).map(item => ({
-    id: item.id,
-    type: item.scan_type as 'url' | 'email' | 'sms' | 'qr',
-    content: item.content,
-    timestamp: item.created_at,
-    riskLevel: item.risk_level as 'high' | 'medium' | 'low',
-    indicators: item.indicators || [],
-    safetyMeasures: item.safety_measures || []
-  }));
 }
 
 export async function saveScanResult(scan: ScanResult): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    console.error('User must be authenticated to save scan results');
-    return;
-  }
+  try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session?.session?.user) {
+      console.error('No authenticated user');
+      return;
+    }
 
-  const { error } = await supabase
-    .from('scan_results')
-    .insert({
-      user_id: user.id,
-      scan_type: scan.type,
-      content: scan.content,
-      risk_level: scan.riskLevel,
-      indicators: scan.indicators || [],
-      safety_measures: scan.safetyMeasures || []
-    });
+    const { error } = await supabase
+      .from('scan_results')
+      .insert({
+        user_id: session.session.user.id,
+        scan_type: scan.type,
+        content: scan.content,
+        risk_level: scan.riskLevel,
+        indicators: scan.indicators,
+        safety_measures: [scan.recommendation]
+      });
 
-  if (error) {
-    console.error('Error saving scan result:', error);
+    if (error) {
+      console.error('Error saving scan result:', error);
+    }
+  } catch (error) {
+    console.error('Error in saveScanResult:', error);
   }
 }
 
 export async function clearScanHistory(): Promise<void> {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return;
+  try {
+    const { data: session } = await supabase.auth.getSession();
+    if (!session?.session?.user) {
+      return;
+    }
 
-  const { error } = await supabase
-    .from('scan_results')
-    .delete()
-    .eq('user_id', user.id);
+    const { error } = await supabase
+      .from('scan_results')
+      .delete()
+      .eq('user_id', session.session.user.id);
 
-  if (error) {
-    console.error('Error clearing scan history:', error);
+    if (error) {
+      console.error('Error clearing scan history:', error);
+    }
+  } catch (error) {
+    console.error('Error in clearScanHistory:', error);
   }
 }
 

@@ -116,10 +116,11 @@ export default function Auth() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
+                minLength={8}
               />
               {!isLogin && (
                 <p className="text-xs text-muted-foreground">
-                  Min 8 characters with uppercase, lowercase, and number
+                  Must contain 8+ characters, including uppercase, lowercase, and numbers
                 </p>
               )}
             </div>

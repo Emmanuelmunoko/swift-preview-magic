@@ -35,7 +35,7 @@ export default function Detector() {
     setResult(analysis);
 
     // Save to history
-    saveScanResult({
+    await saveScanResult({
       id: Date.now().toString(),
       content,
       type: scanType,
