@@ -15,6 +15,7 @@ import Financial from "./pages/Financial";
 import Reports from "./pages/Reports";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
+import PhishingChatbot from "./components/PhishingChatbot";
 
 const queryClient = new QueryClient();
 
@@ -62,6 +63,7 @@ const App = () => {
             <Route path="/reports" element={<ProtectedRoute session={session}><Layout><Reports /></Layout></ProtectedRoute>} />
             <Route path="*" element={<NotFound />} />
           </Routes>
+          {session && <PhishingChatbot />}
         </BrowserRouter>
       </TooltipProvider>
     </QueryClientProvider>
