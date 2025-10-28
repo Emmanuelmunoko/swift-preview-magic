@@ -1,18 +1,25 @@
 'use client';
 import { useState, useEffect, useRef } from 'react';
-import { FileText, Trash2, Download, Printer } from 'lucide-react';
+import { FileText, Trash2, Download, Printer, Search, Filter } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Input } from '@/components/ui/input';
 import { getScanHistory, clearScanHistory } from '@/utils/storage';
 import { toast } from 'sonner';
 import { ScanResult } from '@/types/phishing';
 import jsPDF from 'jspdf';
 import html2canvas from 'html2canvas';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function Reports() {
   const [scanHistory, setScanHistory] = useState<ScanResult[]>([]);
+  const [filteredHistory, setFilteredHistory] = useState<ScanResult[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDate, setSelectedDate] = useState('');
+  const [filterType, setFilterType] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
   const reportRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -20,10 +27,34 @@ export default function Reports() {
       setLoading(true);
       const history = await getScanHistory();
       setScanHistory(history);
+      setFilteredHistory(history);
       setLoading(false);
     };
     loadHistory();
   }, []);
+
+  // ✅ Apply search and filters dynamically
+  useEffect(() => {
+    let filtered = [...scanHistory];
+
+    if (searchTerm) {
+      filtered = filtered.filter(scan =>
+        scan.content.toLowerCase().includes(searchTerm.toLowerCase())
+      );
+    }
+
+    if (selectedDate) {
+      filtered = filtered.filter(scan =>
+        new Date(scan.timestamp).toLocaleDateString() === new Date(selectedDate).toLocaleDateString()
+      );
+    }
+
+    if (filterType !== 'all') {
+      filtered = filtered.filter(scan => scan.type === filterType);
+    }
+
+    setFilteredHistory(filtered);
+  }, [searchTerm, selectedDate, filterType, scanHistory]);
 
   const handleClearHistory = async () => {
     if (confirm('Are you sure you want to clear all scan history?')) {
@@ -31,12 +62,13 @@ export default function Reports() {
       toast.success('Scan history cleared');
       const history = await getScanHistory();
       setScanHistory(history);
+      setFilteredHistory(history);
     }
   };
 
-  // ✅ Export as JSON (existing)
+  // ✅ Export as JSON
   const handleExport = () => {
-    const dataStr = JSON.stringify(scanHistory, null, 2);
+    const dataStr = JSON.stringify(filteredHistory, null, 2);
     const dataBlob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(dataBlob);
     const link = document.createElement('a');
@@ -60,7 +92,6 @@ export default function Reports() {
     let heightLeft = imgHeight;
     let position = 10;
 
-    // Add a header
     pdf.setFontSize(18);
     pdf.text('PhishEye Security Scan Report', 14, 15);
     pdf.setFontSize(10);
@@ -70,7 +101,6 @@ export default function Reports() {
     pdf.addImage(imgData, 'PNG', 10, 35, imgWidth, imgHeight);
     heightLeft -= pageHeight;
 
-    // Add multiple pages if content overflows
     while (heightLeft > 0) {
       pdf.addPage();
       position = heightLeft - imgHeight;
@@ -111,7 +141,7 @@ export default function Reports() {
         <div>
           <h1 className="text-4xl font-bold text-foreground mb-2">Scan Reports</h1>
           <p className="text-lg text-muted-foreground">
-            View, manage, and export your phishing scan reports
+            Search, filter, and export your phishing scan reports
           </p>
         </div>
         <div className="flex space-x-2">
@@ -134,100 +164,117 @@ export default function Reports() {
         </div>
       </div>
 
-      {/* Report Wrapper (used for PDF capture) */}
-      <div ref={reportRef} className="space-y-6 mt-4 bg-white p-4 rounded-lg shadow-sm">
-        {/* Summary Stats */}
-        {scanHistory.length > 0 && (
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-            <Card>
-              <CardContent className="pt-6 text-center">
-                <p className="text-3xl font-bold text-foreground">{scanHistory.length}</p>
-                <p className="text-sm text-muted-foreground">Total Scans</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6 text-center">
-                <p className="text-3xl font-bold text-red-500">
-                  {scanHistory.filter(s => s.riskLevel === 'high').length}
-                </p>
-                <p className="text-sm text-muted-foreground">High Risk</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6 text-center">
-                <p className="text-3xl font-bold text-yellow-500">
-                  {scanHistory.filter(s => s.riskLevel === 'medium').length}
-                </p>
-                <p className="text-sm text-muted-foreground">Medium Risk</p>
-              </CardContent>
-            </Card>
-            <Card>
-              <CardContent className="pt-6 text-center">
-                <p className="text-3xl font-bold text-green-500">
-                  {scanHistory.filter(s => s.riskLevel === 'safe' || s.riskLevel === 'low').length}
-                </p>
-                <p className="text-sm text-muted-foreground">Safe</p>
-              </CardContent>
-            </Card>
-          </div>
-        )}
+      {/* Filter Toggle Button */}
+      <div className="flex justify-end mt-4">
+        <Button
+          variant="outline"
+          onClick={() => setShowFilters(!showFilters)}
+          className="flex items-center space-x-2"
+        >
+          <Filter className="w-4 h-4" />
+          <span>{showFilters ? 'Hide Filters' : 'Filter Results'}</span>
+        </Button>
+      </div>
 
-        {/* Scan History */}
-        {scanHistory.length === 0 ? (
+      {/* Collapsible Filters */}
+      <AnimatePresence>
+        {showFilters && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.3 }}
+            className="overflow-hidden"
+          >
+            <div className="flex flex-wrap gap-3 mt-4 bg-muted/30 p-4 rounded-lg">
+              <div className="relative flex-1 min-w-[200px]">
+                <Input
+                  type="text"
+                  placeholder="Search by name or keyword..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="pl-10"
+                />
+                <Search className="absolute left-3 top-3 w-4 h-4 text-muted-foreground" />
+              </div>
+
+              <Input
+                type="date"
+                value={selectedDate}
+                onChange={(e) => setSelectedDate(e.target.value)}
+                className="min-w-[180px]"
+              />
+
+              <select
+                value={filterType}
+                onChange={(e) => setFilterType(e.target.value)}
+                className="border rounded-md px-3 py-2 text-sm min-w-[180px] bg-background"
+              >
+                <option value="all">All Scan Types</option>
+                <option value="email">Email Content</option>
+                <option value="url">URL/Link</option>
+                <option value="message">Message Text</option>
+              </select>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Report List */}
+      <div ref={reportRef} className="space-y-6 mt-6 bg-white p-4 rounded-lg shadow-sm">
+        {filteredHistory.length === 0 ? (
           <Card>
             <CardHeader>
               <div className="text-center py-12">
                 <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                <CardTitle className="mb-2">No Scans Yet</CardTitle>
+                <CardTitle className="mb-2">No Results Found</CardTitle>
                 <CardDescription>
-                  Your scan history will appear here once you start analyzing content
+                  Try adjusting your search, date, or filter criteria.
                 </CardDescription>
               </div>
             </CardHeader>
           </Card>
         ) : (
-          <div className="space-y-4">
-            {scanHistory.map((scan) => (
-              <Card key={scan.id} className="hover:shadow-md transition-shadow animate-fade-in">
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="space-y-2 flex-1 min-w-0">
-                      <div className="flex items-center space-x-2 flex-wrap">
-                        <Badge variant={getRiskBadgeVariant(scan.riskLevel)}>
-                          {scan.riskLevel.toUpperCase()}
-                        </Badge>
-                        <Badge variant="outline">{scan.type.toUpperCase()}</Badge>
-                        <span className="text-sm text-muted-foreground">
-                          {new Date(scan.timestamp).toLocaleString()}
-                        </span>
+          filteredHistory.map((scan) => (
+            <Card key={scan.id} className="hover:shadow-md transition-shadow animate-fade-in">
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="space-y-2 flex-1 min-w-0">
+                    <div className="flex items-center space-x-2 flex-wrap">
+                      <Badge variant={getRiskBadgeVariant(scan.riskLevel)}>
+                        {scan.riskLevel.toUpperCase()}
+                      </Badge>
+                      <Badge variant="outline">{scan.type.toUpperCase()}</Badge>
+                      <span className="text-sm text-muted-foreground">
+                        {new Date(scan.timestamp).toLocaleString()}
+                      </span>
+                    </div>
+                    <p className="text-sm text-muted-foreground break-all">{scan.content}</p>
+                  </div>
+                  <div className="ml-4 text-right flex-shrink-0">
+                    <p className="text-2xl font-bold text-foreground">{scan.riskScore}%</p>
+                    <p className="text-xs text-muted-foreground">Risk Score</p>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="p-3 rounded-lg bg-muted">
+                  <p className="text-sm font-medium mb-1">Recommendation</p>
+                  <p className="text-sm text-muted-foreground">{scan.recommendation}</p>
+                </div>
+                <div>
+                  <p className="text-sm font-medium mb-2">Indicators Detected</p>
+                  <div className="space-y-1">
+                    {scan.indicators.map((indicator, index) => (
+                      <div key={index} className="text-sm text-muted-foreground">
+                        • {indicator}
                       </div>
-                      <p className="text-sm text-muted-foreground break-all">{scan.content}</p>
-                    </div>
-                    <div className="ml-4 text-right flex-shrink-0">
-                      <p className="text-2xl font-bold text-foreground">{scan.riskScore}%</p>
-                      <p className="text-xs text-muted-foreground">Risk Score</p>
-                    </div>
+                    ))}
                   </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <div className="p-3 rounded-lg bg-muted">
-                    <p className="text-sm font-medium mb-1">Recommendation</p>
-                    <p className="text-sm text-muted-foreground">{scan.recommendation}</p>
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium mb-2">Indicators Detected</p>
-                    <div className="space-y-1">
-                      {scan.indicators.map((indicator, index) => (
-                        <div key={index} className="text-sm text-muted-foreground">
-                          • {indicator}
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))
         )}
       </div>
     </div>

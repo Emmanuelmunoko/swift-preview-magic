@@ -1,3 +1,4 @@
+import { useState, useEffect } from 'react';
 import { Shield, CreditCard, Lock, Smartphone, AlertTriangle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -37,15 +38,31 @@ const protectionTips = [
   }
 ];
 
+// ✅ Real contacts for major financial institutions in Kenya
 const emergencyContacts = [
   { service: 'Safaricom M-Pesa', number: '234' },
   { service: 'Airtel Money', number: '100' },
-  { service: 'KCB Bank', number: '522' },
-  { service: 'Equity Bank', number: '0763 063 000' },
-  { service: 'Central Bank of Kenya', number: '020 286 0000' }
+  { service: 'Telkom T-Kash', number: '160' },
+  { service: 'Equity Bank', number: '+254 763 063 000' },
+  { service: 'KCB Bank', number: '+254 711 087 000' },
+  { service: 'Co-operative Bank', number: '+254 711 049 000' },
+  { service: 'Absa Bank Kenya', number: '+254 203 908 000' },
+  { service: 'NCBA Bank', number: '+254 711 056 444' },
+  { service: 'Stanbic Bank', number: '+254 203 263 888' },
+  { service: 'Central Bank of Kenya (Fraud Desk)', number: '+254 202 860 000' }
 ];
 
 export default function Financial() {
+  const [showContacts, setShowContacts] = useState(false);
+
+  // ⏱ Show emergency contacts after 2 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowContacts(true);
+    }, 2000); // changed from 7000 → 2000 (2 seconds)
+    return () => clearTimeout(timer);
+  }, []);
+
   return (
     <div className="max-w-6xl mx-auto space-y-8 animate-fade-in">
       {/* Header */}
@@ -112,26 +129,11 @@ export default function Financial() {
                 <span>DO</span>
               </h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Verify recipient details before sending money</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Keep your phone number private</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Use official apps from verified sources</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Change your PIN regularly</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Keep your app and phone OS updated</span>
-                </li>
+                <li>Verify recipient details before sending money</li>
+                <li>Keep your phone number private</li>
+                <li>Use official apps from verified sources</li>
+                <li>Change your PIN regularly</li>
+                <li>Keep your app and phone OS updated</li>
               </ul>
             </div>
             <div className="space-y-4">
@@ -140,51 +142,38 @@ export default function Financial() {
                 <span>DON'T</span>
               </h3>
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Share your PIN or password with anyone</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Click on suspicious links in SMS</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Use public WiFi for financial transactions</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Save your PIN on your phone</span>
-                </li>
-                <li className="flex items-start">
-                  <span className="mr-2">•</span>
-                  <span>Ignore transaction alerts</span>
-                </li>
+                <li>Share your PIN or password with anyone</li>
+                <li>Click on suspicious links in SMS</li>
+                <li>Use public WiFi for financial transactions</li>
+                <li>Save your PIN on your phone</li>
+                <li>Ignore transaction alerts</li>
               </ul>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Emergency Contacts */}
-      <Card className="card-gradient text-white">
-        <CardHeader>
-          <CardTitle>Emergency Contacts</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-white/80 mb-4">
-            If you suspect fraudulent activity, contact these numbers immediately:
-          </p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {emergencyContacts.map((contact, index) => (
-              <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-white/10">
-                <span className="text-sm font-medium">{contact.service}</span>
-                <span className="text-sm font-mono">{contact.number}</span>
-              </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+      {/* Emergency Contacts (2s delayed display) */}
+      {showContacts && (
+        <Card className="card-gradient text-white animate-fade-in">
+          <CardHeader>
+            <CardTitle>Emergency Contacts</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-white/80 mb-4">
+              If you suspect fraudulent activity, contact these numbers immediately:
+            </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {emergencyContacts.map((contact, index) => (
+                <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-white/10">
+                  <span className="text-sm font-medium">{contact.service}</span>
+                  <span className="text-sm font-mono">{contact.number}</span>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }
