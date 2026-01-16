@@ -102,7 +102,7 @@ export default function Dashboard() {
     { name: 'Salah Ogira' , role: 'Presentation & Demonstration Support' , image: '/public/images/salah.jpeg'},
     { name: 'Wiyclife Mavado', role: 'Documentation Specialist & Technical Writer', image: '/public/images/mavado.jpeg' },
     { name: 'Jaffrey Ochieng', role: 'Presentation & Demonstration Lead', image: '/public/images/jaffrey.jpeg' },
-    { name: 'Morgan Shinali', role: 'System Setter', image: '/public/images/jaffrey.jpeg' },
+    { name: 'Morgan Shinali', role: 'System Setter', image: '/public/images/morgan.jpeg' },
   ];
 
   return (
