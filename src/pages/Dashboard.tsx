@@ -94,8 +94,8 @@ export default function Dashboard() {
   };
 
   const teamMembers = [
-    { name: 'Emmanuel Munoko', role: 'Quality Assurance & System Tester', image: '/src/images/manu 11.png' },
-    { name: 'Tobias Opany', role: 'Research & Tools Analyst', image: '/src/images/tobby.jpeg' },
+    { name: 'Emmanuel Munoko', role: 'Quality Assurance & System Tester', image: '/public/images/manu 11.png' },
+    { name: 'Tobias Opany', role: 'Research & Tools Analyst', image: '/public/images/tobby.jpeg' },
     { name: 'Victor Mukavale', role: 'Security Analyst', image: '/src/images/victor.jpeg' },
     { name: 'Jackson Afande', role: 'System Developer', image: '/src/images/jackson.jpeg' },
     { name: 'Vivian Matasi', role: 'Research Coordinator', image: '/src/images/vivian.jpeg' },
