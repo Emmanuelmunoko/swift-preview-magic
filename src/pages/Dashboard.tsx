@@ -96,7 +96,7 @@ export default function Dashboard() {
   const teamMembers = [
     { name: 'Emmanuel Munoko', role: 'Quality Assurance & System Tester', image: '/public/images/manu 11.png' },
     { name: 'Tobias Opany', role: 'Research & Tools Analyst', image: '/public/images/tobby.jpeg' },
-    { name: 'Victor Mukavale', role: 'Security Analyst', image: '/public/images/victor.jpeg' },
+   { name: 'Victor Mukavale', role: 'Security Analyst', image: '/public/images/victor.jpeg' },
     { name: 'Jackson Afande', role: 'System Developer', image: '/public/images/jackson.jpeg' },
     { name: 'Vivian Matasi', role: 'Research Coordinator', image: '/public/images/vivian.jpeg' },
     { name: 'Salah Ogira' , role: 'Presentation & Demonstration Support' , image: '/public/images/salah.jpeg'},
