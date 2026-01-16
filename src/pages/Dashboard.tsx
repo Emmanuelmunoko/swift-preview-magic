@@ -96,12 +96,13 @@ export default function Dashboard() {
   const teamMembers = [
     { name: 'Emmanuel Munoko', role: 'Quality Assurance & System Tester', image: '/public/images/manu 11.png' },
     { name: 'Tobias Opany', role: 'Research & Tools Analyst', image: '/public/images/tobby.jpeg' },
-    { name: 'Victor Mukavale', role: 'Security Analyst', image: '/src/images/victor.jpeg' },
-    { name: 'Jackson Afande', role: 'System Developer', image: '/src/images/jackson.jpeg' },
-    { name: 'Vivian Matasi', role: 'Research Coordinator', image: '/src/images/vivian.jpeg' },
-    { name: 'Salah Ogira' , role: 'Presentation & Demonstration Support' , image: '/src/images/salah.jpeg'},
-    { name: 'Wiyclife Mavado', role: 'Documentation Specialist & Technical Writer', image: '/src/images/mavado.jpeg' },
-    { name: 'Jaffrey Ochieng', role: 'Presentation & Demonstration Lead', image: '/src/images/jaffrey.jpeg' },
+    { name: 'Victor Mukavale', role: 'Security Analyst', image: '/public/images/victor.jpeg' },
+    { name: 'Jackson Afande', role: 'System Developer', image: '/public/images/jackson.jpeg' },
+    { name: 'Vivian Matasi', role: 'Research Coordinator', image: '/public/images/vivian.jpeg' },
+    { name: 'Salah Ogira' , role: 'Presentation & Demonstration Support' , image: '/public/images/salah.jpeg'},
+    { name: 'Wiyclife Mavado', role: 'Documentation Specialist & Technical Writer', image: '/public/images/mavado.jpeg' },
+    { name: 'Jaffrey Ochieng', role: 'Presentation & Demonstration Lead', image: '/public/images/jaffrey.jpeg' },
+    { name: 'Morgan Shinali', role: 'Presentation & Demonstration Lead', image: '/public/images/jaffrey.jpeg' },
   ];
 
   return (
